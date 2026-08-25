@@ -1,0 +1,49 @@
+{# PWA meta tags — include inside <head> on every page.
+   Expects `base` (= request.script_root) from the context processor in app.py. #}
+
+<link rel="manifest" href="{{ base }}/manifest.webmanifest">
+<meta name="theme-color" content="#1F4349">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
+
+<script>
+(function() {
+  var base = {{ base | tojson }};
+
+  // --- Service-worker registration ---
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(base + '/sw.js', { scope: base + '/' })
+      .catch(function() {});
+  }
+
+  // --- iOS install hint ---
+  // iOS Safari gives no beforeinstallprompt event, so users must be told
+  // to use Share > Add to Home Screen.  Show only on iOS Safari when not
+  // already running as an installed PWA.
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+  var isSafari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|OPiOS|EdgiOS/.test(navigator.userAgent);
+  var isStandalone = window.navigator.standalone === true;
+  var dismissed = false;
+  try { dismissed = sessionStorage.getItem('pwa-hint-dismissed') === '1'; } catch(e) {}
+
+  if (isIOS && isSafari && !isStandalone && !dismissed) {
+    var bar = document.createElement('div');
+    bar.setAttribute('style',
+      'position:fixed;bottom:0;left:0;right:0;z-index:9999;' +
+      'background:#162e33;border-top:1px solid #2a5a62;' +
+      'padding:12px 16px;display:flex;align-items:center;gap:12px;' +
+      'font-family:-apple-system,sans-serif;font-size:13px;color:#F7F0E3;'
+    );
+    bar.innerHTML =
+      '<span style="flex:1">Install: tap <b>Share</b> then <b>Add to Home Screen</b>.</span>' +
+      '<button id="pwa-hint-close" style="background:none;border:1px solid #2a5a62;' +
+      'color:#b8b0a3;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;">OK</button>';
+    document.body.appendChild(bar);
+    document.getElementById('pwa-hint-close').addEventListener('click', function() {
+      bar.remove();
+      try { sessionStorage.setItem('pwa-hint-dismissed', '1'); } catch(e) {}
+    });
+  }
+})();
+</script>

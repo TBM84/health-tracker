@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Georgia,'Times New Roman',serif;background:#1F4349;color:#F7F0E3;min-height:100vh}
+a{color:#C8922A;text-decoration:none}
+a:hover{text-decoration:underline}
+
+.nav{background:#162e33;padding:12px 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #2a5a62;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav .brand{color:#C8922A;font-family:Georgia,serif;font-size:18px;font-weight:700;margin-right:auto}
+.nav a.link{color:#b8b0a3;text-decoration:none;font-size:14px;font-family:-apple-system,sans-serif;padding:6px 12px;border-radius:6px;transition:all .2s}
+.nav a.link:hover,.nav a.link.active{color:#F7F0E3;background:rgba(200,146,42,.15)}
+
+.container{max-width:700px;margin:0 auto;padding:24px}
+
+.card{background:#1a3a3f;border:1px solid #2a5a62;border-radius:10px;padding:20px;margin-bottom:20px}
+.card h2{color:#C8922A;font-size:18px;margin-bottom:14px}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:#b8b0a3;text-transform:uppercase;letter-spacing:.5px;font-family:-apple-system,sans-serif;margin-bottom:4px}
+.field .val{font-size:16px;color:#F7F0E3}
+
+input[type="text"],select{width:100%;max-width:320px;padding:8px 10px;background:#162e33;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:14px;font-family:-apple-system,sans-serif}
+input:focus{outline:none;border-color:#C8922A}
+
+.btn{padding:10px 24px;background:#C8922A;color:#1F4349;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:-apple-system,sans-serif;transition:background .2s}
+.btn:hover{background:#daa83a}
+
+.btn-sm{padding:5px 12px;font-size:12px;border-radius:4px}
+.btn-danger{background:rgba(176,80,62,.15);color:#B0503E;border:1px solid rgba(176,80,62,.3);cursor:pointer;transition:all .2s}
+.btn-danger:hover{background:rgba(176,80,62,.3)}
+
+.supp-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#162e33;border-radius:8px;margin-bottom:8px;flex-wrap:wrap}
+.supp-name{font-weight:600;color:#F7F0E3;font-size:15px}
+.supp-detail{font-size:12px;color:#b8b0a3;font-family:-apple-system,sans-serif}
+
+.add-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.add-form .mini{max-width:160px}
+.add-form label{font-size:11px;color:#b8b0a3;font-family:-apple-system,sans-serif}
+
+.weight-row{display:flex;justify-content:space-between;padding:8px 14px;background:#162e33;border-radius:6px;margin-bottom:6px;font-family:-apple-system,sans-serif;font-size:14px}
+.weight-date{color:#b8b0a3;font-size:13px}
+
+.empty{color:#b8b0a3;font-style:italic;font-size:14px;font-family:-apple-system,sans-serif}
+
+@media(max-width:600px){
+  .container{padding:14px}
+  .add-form{flex-direction:column;align-items:stretch}
+  .add-form .mini{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="nav">
+  <span class="brand">Health</span>
+  <a href="{{ base }}/" class="link">Dashboard</a>
+  <a href="{{ base }}/training" class="link">Training</a>
+  <a href="{{ base }}/profile" class="link active">Profile</a>
+  <a href="{{ base }}/labs/" class="link">Bloodwork</a>
+</div>
+
+<div class="container">
+
+  <!-- ── User info ──────────────────────────────────────────── -->
+  <div class="card">
+    <h2>Your Profile</h2>
+    <div class="field">
+      <label>Email</label>
+      <div class="val">{{ user.email }}</div>
+    </div>
+    <div class="field">
+      <label>Member since</label>
+      <div class="val">{{ user.created_at[:10] if user.created_at else 'Unknown' }}</div>
+    </div>
+    <form method="post" action="{{ base }}/profile">
+      <input type="hidden" name="action" value="update_name">
+      <div class="field">
+        <label for="display_name">Display Name</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="display_name" name="display_name"
+                 value="{{ user.display_name or '' }}" placeholder="Your name">
+          <button type="submit" class="btn btn-sm">Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── Supplements ───────────────────────────────────────── -->
+  <div class="card">
+    <h2>Current Supplements</h2>
+    {% if supplements %}
+      {% for s in supplements %}
+      <div class="supp-row">
+        <div style="flex:1">
+          <div class="supp-name">{{ s.name }}</div>
+          <div class="supp-detail">
+            {% if s.dosage %}{{ s.dosage }}{% endif %}
+            {% if s.frequency %} &middot; {{ s.frequency }}{% endif %}
+            {% if s.time_of_day %} &middot; {{ s.time_of_day }}{% endif %}
+          </div>
+        </div>
+        <form method="post" action="{{ base }}/profile" style="margin:0">
+          <input type="hidden" name="action" value="remove_supplement">
+          <input type="hidden" name="supplement_id" value="{{ s.id }}">
+          <button type="submit" class="btn-danger btn-sm"
+                  onclick="return confirm('Remove {{ s.name }}?')">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No active supplements. Add one below.</p>
+    {% endif %}
+
+    <form method="post" action="{{ base }}/profile" class="add-form">
+      <input type="hidden" name="action" value="add_supplement">
+      <div class="mini">
+        <label>Name</label><br>
+        <input type="text" name="name" required placeholder="e.g. Vitamin D3">
+      </div>
+      <div class="mini">
+        <label>Dosage</label><br>
+        <input type="text" name="dosage" placeholder="e.g. 5000 IU">
+      </div>
+      <div class="mini">
+        <label>Frequency</label><br>
+        <input type="text" name="frequency" placeholder="e.g. Daily">
+      </div>
+      <div class="mini">
+        <label>Time of day</label><br>
+        <input type="text" name="time_of_day" placeholder="e.g. With meal">
+      </div>
+      <div style="padding-top:14px">
+        <button type="submit" class="btn btn-sm">Add</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── Body weight history ──────────────────────────────── -->
+  <div class="card">
+    <h2>Body Weight History</h2>
+    {% if weights %}
+      {% for w in weights %}
+      <div class="weight-row">
+        <span>{{ w.body_weight }} lbs</span>
+        <span class="weight-date">{{ w.date }}</span>
+      </div>
+      {% endfor %}
+      <p style="font-size:12px;color:#b8b0a3;margin-top:10px;font-family:-apple-system,sans-serif">
+        Recorded automatically when you log a workout with body weight.
+      </p>
+    {% else %}
+      <p class="empty">No body weight recorded yet. Enter it when logging a workout.</p>
+    {% endif %}
+  </div>
+
+</div>
+</body>
+</html>

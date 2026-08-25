@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Routine{% if admin_mode %} — {{ target_user.display_name or target_user.email }}{% endif %}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Georgia,'Times New Roman',serif;background:#1F4349;color:#F7F0E3;min-height:100vh}
+a{color:#C8922A;text-decoration:none}
+a:hover{text-decoration:underline}
+
+.nav{background:#162e33;padding:12px 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #2a5a62;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav .brand{color:#C8922A;font-family:Georgia,serif;font-size:18px;font-weight:700;margin-right:auto}
+.nav a.link{color:#b8b0a3;text-decoration:none;font-size:14px;font-family:-apple-system,sans-serif;padding:6px 12px;border-radius:6px;transition:all .2s}
+.nav a.link:hover,.nav a.link.active{color:#F7F0E3;background:rgba(200,146,42,.15)}
+
+.container{max-width:900px;margin:0 auto;padding:24px}
+
+.card{background:#1a3a3f;border:1px solid #2a5a62;border-radius:10px;padding:20px;margin-bottom:20px}
+.card h2{color:#C8922A;font-size:18px;margin-bottom:14px}
+
+.btn{padding:10px 24px;background:#C8922A;color:#1F4349;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:-apple-system,sans-serif;transition:background .2s;display:inline-block}
+.btn:hover{background:#daa83a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{padding:6px 14px;font-size:12px}
+.btn-outline{background:transparent;border:1px solid #C8922A;color:#C8922A}
+.btn-outline:hover{background:rgba(200,146,42,.15)}
+.btn-danger{padding:6px 12px;background:rgba(176,80,62,.15);color:#B0503E;border:1px solid rgba(176,80,62,.3);border-radius:6px;cursor:pointer;font-size:12px;font-family:-apple-system,sans-serif;transition:all .2s}
+.btn-danger:hover{background:rgba(176,80,62,.3)}
+
+/* Equipment checkboxes */
+.eq-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.eq-item{display:flex;align-items:center;gap:6px;padding:8px 14px;background:#162e33;border:1px solid #2a5a62;border-radius:8px;cursor:pointer;font-size:13px;font-family:-apple-system,sans-serif;transition:all .2s;user-select:none;-webkit-tap-highlight-color:transparent;min-height:44px}
+.eq-item.selected{border-color:#C8922A;background:rgba(200,146,42,.12);color:#C8922A}
+.eq-item input{display:none}
+
+/* Day tabs */
+.day-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.day-tab{padding:10px 16px;border:2px solid #2a5a62;background:#1a3a3f;color:#b8b0a3;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;font-family:-apple-system,sans-serif;transition:all .2s;min-height:44px;display:flex;align-items:center;gap:6px}
+.day-tab.active{border-color:#C8922A;background:rgba(200,146,42,.12);color:#C8922A}
+
+/* Exercise list in editor */
+.ex-item{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#162e33;border-radius:8px;margin-bottom:6px;font-family:-apple-system,sans-serif;font-size:14px;min-height:44px}
+.ex-item .ex-info{flex:1;min-width:0}
+.ex-item .ex-name{font-weight:600;color:#F7F0E3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-item .ex-sub{font-size:11px;color:#b8b0a3}
+.ex-actions{display:flex;gap:4px;flex-shrink:0}
+.icon-btn{width:36px;height:36px;border-radius:6px;border:1px solid #2a5a62;background:#1a3a3f;color:#b8b0a3;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.icon-btn:hover{border-color:#C8922A;color:#C8922A}
+.icon-btn.remove:hover{border-color:#B0503E;color:#B0503E}
+
+/* Equipment badges */
+.eq-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;font-family:-apple-system,sans-serif;vertical-align:middle;margin-right:4px}
+.eq-db{background:#2a6090;color:#fff}
+.eq-x3{background:#C8922A;color:#1F4349}
+.eq-pullup{background:#4a9e6d;color:#fff}
+.eq-barbell{background:#7c5cbf;color:#fff}
+.eq-kb{background:#c4683e;color:#fff}
+.eq-machine{background:#5a7a8a;color:#fff}
+.eq-bodyweight{background:#6b8080;color:#fff}
+.eq-missing{background:rgba(176,80,62,.2);color:#B0503E;border:1px solid rgba(176,80,62,.3)}
+
+/* Add exercise panel */
+.add-panel{background:#162e33;border:1px solid #2a5a62;border-radius:10px;padding:14px;margin-top:10px;display:none}
+.add-panel.show{display:block}
+.add-search{width:100%;padding:10px 14px;background:#1a3a3f;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:14px;font-family:-apple-system,sans-serif;margin-bottom:10px}
+.add-search:focus{outline:none;border-color:#C8922A}
+.add-list{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.add-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:6px;margin-bottom:4px;cursor:pointer;transition:background .2s;min-height:44px}
+.add-item:hover{background:rgba(200,146,42,.08)}
+.add-item .ai-name{font-weight:500;color:#F7F0E3;font-family:-apple-system,sans-serif;font-size:14px}
+.add-item .ai-sub{font-size:11px;color:#b8b0a3;font-family:-apple-system,sans-serif}
+
+/* Day editor */
+.day-editor{margin-top:10px;padding:14px;background:#162e33;border-radius:10px;border:1px solid #2a5a62;display:none}
+.day-editor.show{display:block}
+.day-editor label{font-size:12px;color:#b8b0a3;font-family:-apple-system,sans-serif}
+.day-editor input{padding:8px 10px;background:#1a3a3f;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:14px;font-family:-apple-system,sans-serif;width:100%;margin-bottom:8px}
+.day-editor input:focus{outline:none;border-color:#C8922A}
+
+.toast{position:fixed;bottom:24px;right:24px;padding:14px 24px;background:#4a9e6d;color:#fff;border-radius:8px;font-weight:600;z-index:1000;transform:translateY(80px);opacity:0;transition:all .3s;font-family:-apple-system,sans-serif}
+.toast.show{transform:translateY(0);opacity:1}
+
+.admin-banner{background:rgba(200,146,42,.1);border:1px solid rgba(200,146,42,.3);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-family:-apple-system,sans-serif;font-size:14px;color:#C8922A}
+
+.empty{color:#b8b0a3;font-style:italic;font-size:14px;font-family:-apple-system,sans-serif}
+
+@media(max-width:600px){
+  .container{padding:12px}
+  .nav{gap:8px;padding:10px 12px}
+  .eq-grid{gap:6px}
+  .day-tabs{gap:4px}
+  .day-tab{padding:8px 12px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="nav">
+  <span class="brand">Health</span>
+  {% if admin_mode %}
+  <a href="{{ url_for('admin.user_detail', user_id=target_user.id) }}" class="link">&larr; {{ target_user.display_name or target_user.email }}</a>
+  {% else %}
+  <a href="{{ base }}/training" class="link">&larr; Training</a>
+  {% endif %}
+</div>
+
+<div class="container">
+
+  {% if admin_mode %}
+  <div class="admin-banner">
+    Editing routine for <strong>{{ target_user.display_name or target_user.email }}</strong>.
+    Changes are logged.
+  </div>
+  {% endif %}
+
+  <!-- Equipment -->
+  <div class="card">
+    <h2>Equipment</h2>
+    <p style="color:#b8b0a3;font-size:13px;font-family:-apple-system,sans-serif;margin-bottom:10px">
+      Select available equipment. Exercises that need missing equipment will be flagged.
+    </p>
+    <div class="eq-grid" id="eq-grid"></div>
+    <button class="btn btn-sm" onclick="saveEquipment()">Save Equipment</button>
+  </div>
+
+  <!-- Routine Days -->
+  <div class="card">
+    <h2>Training Days</h2>
+    <div class="day-tabs" id="day-tabs"></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-outline" onclick="showAddDay()">+ Add Day</button>
+      <button class="btn btn-sm" onclick="saveRoutine()">Save Routine</button>
+    </div>
+    <div class="day-editor" id="add-day-form">
+      <label>Day Key (short, no spaces)</label>
+      <input type="text" id="new-day-key" placeholder="e.g. push_day">
+      <label>Display Label</label>
+      <input type="text" id="new-day-label" placeholder="e.g. Push Day (Chest/Tris)">
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-sm" onclick="addDay()">Add</button>
+        <button class="btn btn-sm btn-outline" onclick="hideAddDay()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exercises for selected day -->
+  <div class="card" id="exercises-card" style="display:none">
+    <h2 id="day-title">Exercises</h2>
+    <div id="exercise-list"></div>
+    <button class="btn btn-sm btn-outline" style="margin-top:10px" onclick="toggleAddPanel()">+ Add Exercise</button>
+    <div class="add-panel" id="add-panel">
+      <input type="text" class="add-search" id="add-search" placeholder="Search exercises..." oninput="filterCatalogue()">
+      <div style="margin-bottom:8px">
+        <label style="font-size:11px;color:#b8b0a3;font-family:-apple-system,sans-serif;cursor:pointer">
+          <input type="checkbox" id="filter-eq" onchange="filterCatalogue()" style="margin-right:4px"> Only show exercises I have equipment for
+        </label>
+      </div>
+      <div class="add-list" id="add-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = "{{ base }}";
+const ADMIN_MODE = {{ 'true' if admin_mode else 'false' }};
+const TARGET_UID = {{ target_user.id if admin_mode and target_user else 'null' }};
+
+let routineData = [];  // [{day_key, label, exercises:[{exercise_id, name, muscles, eq, sets, rest}]}]
+let userEquipment = new Set();
+let catalogue = [];
+let activeDayIdx = 0;
+
+/* ─── Equipment badges ─── */
+function eqBadge(eq, hasIt) {
+    const cls = hasIt === false ? 'eq-badge eq-missing' : 'eq-badge eq-' + eq;
+    const labels = {db:'DB',x3:'X3',pullup:'BAR',barbell:'BAR',kb:'KB',machine:'MCH',bodyweight:'BW'};
+    return '<span class="' + cls + '">' + (labels[eq] || eq.toUpperCase()) + '</span>';
+}
+
+function showToast(msg, err) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = err ? '#B0503E' : '#4a9e6d';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ─── API helpers ─── */
+function apiBase() {
+    if (ADMIN_MODE) return BASE + '/admin/api/user/' + TARGET_UID;
+    return BASE + '/api';
+}
+
+function loadRoutine() {
+    const url = ADMIN_MODE
+        ? BASE + '/admin/api/user/' + TARGET_UID + '/routine'
+        : BASE + '/api/routine/config';
+    fetch(url).then(r => r.json()).then(data => {
+        routineData = data.days || [];
+        userEquipment = new Set(data.equipment || []);
+        renderEquipment(data.equipment_labels || {});
+        renderDayTabs();
+        if (routineData.length > 0) selectDay(0);
+    });
+}
+
+function loadCatalogue() {
+    fetch(BASE + '/api/exercises/catalogue').then(r => r.json()).then(data => {
+        catalogue = data;
+    });
+}
+
+/* ─── Equipment ─── */
+function renderEquipment(labels) {
+    const grid = document.getElementById('eq-grid');
+    const allEq = ['bodyweight','db','x3','pullup','barbell','kb','machine'];
+    grid.innerHTML = allEq.map(eq => {
+        const sel = userEquipment.has(eq) ? ' selected' : '';
+        const lbl = labels[eq] || eq;
+        return '<label class="eq-item' + sel + '" onclick="toggleEq(this,\'' + eq + '\')">'
+            + '<input type="checkbox"' + (sel ? ' checked' : '') + '> ' + lbl + '</label>';
+    }).join('');
+}
+
+function toggleEq(el, eq) {
+    if (userEquipment.has(eq)) {
+        userEquipment.delete(eq);
+        el.classList.remove('selected');
+    } else {
+        userEquipment.add(eq);
+        el.classList.add('selected');
+    }
+    renderExercises();
+}
+
+function saveEquipment() {
+    const url = ADMIN_MODE
+        ? BASE + '/admin/api/user/' + TARGET_UID + '/equipment'
+        : BASE + '/api/equipment/profile';
+    fetch(url, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({equipment: [...userEquipment]})
+    }).then(r => r.json()).then(d => {
+        if (d.error) { showToast(d.error, true); return; }
+        showToast('Equipment saved');
+    }).catch(e => showToast('Failed: ' + e.message, true));
+}
+
+/* ─── Day tabs ─── */
+function renderDayTabs() {
+    const tabs = document.getElementById('day-tabs');
+    tabs.innerHTML = routineData.map((d, i) =>
+        '<div class="day-tab' + (i === activeDayIdx ? ' active' : '') + '" onclick="selectDay(' + i + ')">'
+        + d.label
+        + '<span class="icon-btn remove" onclick="event.stopPropagation();removeDay(' + i + ')" title="Remove day" style="width:24px;height:24px;font-size:12px;margin-left:4px">&times;</span>'
+        + '</div>'
+    ).join('');
+    if (!routineData.length) {
+        document.getElementById('exercises-card').style.display = 'none';
+    }
+}
+
+function selectDay(idx) {
+    activeDayIdx = idx;
+    renderDayTabs();
+    renderExercises();
+    document.getElementById('exercises-card').style.display = 'block';
+}
+
+function showAddDay() { document.getElementById('add-day-form').classList.add('show'); }
+function hideAddDay() { document.getElementById('add-day-form').classList.remove('show'); }
+
+function addDay() {
+    const key = document.getElementById('new-day-key').value.trim().replace(/\s+/g, '_').toLowerCase();
+    const label = document.getElementById('new-day-label').value.trim();
+    if (!key || !label) { showToast('Key and label required', true); return; }
+    if (routineData.some(d => d.day_key === key)) { showToast('Day key already exists', true); return; }
+    routineData.push({day_key: key, label: label, exercises: []});
+    document.getElementById('new-day-key').value = '';
+    document.getElementById('new-day-label').value = '';
+    hideAddDay();
+    activeDayIdx = routineData.length - 1;
+    renderDayTabs();
+    renderExercises();
+    document.getElementById('exercises-card').style.display = 'block';
+}
+
+function removeDay(idx) {
+    const d = routineData[idx];
+    if (!confirm('Remove "' + d.label + '" and its exercises?')) return;
+    routineData.splice(idx, 1);
+    if (activeDayIdx >= routineData.length) activeDayIdx = Math.max(0, routineData.length - 1);
+    renderDayTabs();
+    if (routineData.length > 0) renderExercises();
+    else document.getElementById('exercises-card').style.display = 'none';
+}
+
+/* ─── Exercise list ─── */
+function renderExercises() {
+    if (activeDayIdx >= routineData.length) return;
+    const day = routineData[activeDayIdx];
+    document.getElementById('day-title').textContent = day.label + ' — Exercises';
+    const list = document.getElementById('exercise-list');
+    if (!day.exercises.length) {
+        list.innerHTML = '<p class="empty">No exercises yet. Add some below.</p>';
+        return;
+    }
+    list.innerHTML = day.exercises.map((ex, i) => {
+        const hasEq = userEquipment.has(ex.eq);
+        const badge = eqBadge(ex.eq, hasEq);
+        const warn = hasEq ? '' : ' <span style="color:#B0503E;font-size:11px">(missing equipment)</span>';
+        return '<div class="ex-item">'
+            + '<div class="ex-info">'
+            + '<div class="ex-name">' + badge + ' ' + ex.name + warn + '</div>'
+            + '<div class="ex-sub">' + ex.muscles + (ex.sets ? ' &middot; ' + ex.sets : '') + '</div>'
+            + '</div>'
+            + '<div class="ex-actions">'
+            + (i > 0 ? '<button class="icon-btn" onclick="moveEx(' + i + ',-1)" title="Move up">&#9650;</button>' : '')
+            + (i < day.exercises.length - 1 ? '<button class="icon-btn" onclick="moveEx(' + i + ',1)" title="Move down">&#9660;</button>' : '')
+            + '<button class="icon-btn remove" onclick="removeEx(' + i + ')" title="Remove">&times;</button>'
+            + '</div></div>';
+    }).join('');
+}
+
+function moveEx(idx, dir) {
+    const day = routineData[activeDayIdx];
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= day.exercises.length) return;
+    [day.exercises[idx], day.exercises[newIdx]] = [day.exercises[newIdx], day.exercises[idx]];
+    renderExercises();
+}
+
+function removeEx(idx) {
+    routineData[activeDayIdx].exercises.splice(idx, 1);
+    renderExercises();
+}
+
+/* ─── Add exercise panel ─── */
+function toggleAddPanel() {
+    const p = document.getElementById('add-panel');
+    p.classList.toggle('show');
+    if (p.classList.contains('show')) {
+        filterCatalogue();
+        document.getElementById('add-search').focus();
+    }
+}
+
+function filterCatalogue() {
+    const q = (document.getElementById('add-search').value || '').toLowerCase();
+    const eqOnly = document.getElementById('filter-eq').checked;
+    const day = routineData[activeDayIdx];
+    const existing = new Set(day.exercises.map(e => e.name));
+
+    let items = catalogue.filter(c => {
+        if (existing.has(c.name)) return false;
+        if (eqOnly && !userEquipment.has(c.eq)) return false;
+        if (q && !c.name.toLowerCase().includes(q) && !(c.muscles || '').toLowerCase().includes(q)) return false;
+        return true;
+    });
+
+    const list = document.getElementById('add-list');
+    if (!items.length) {
+        list.innerHTML = '<p class="empty">No matching exercises.</p>';
+        return;
+    }
+    list.innerHTML = items.map(c => {
+        const hasEq = userEquipment.has(c.eq);
+        return '<div class="add-item" onclick="addExercise(' + JSON.stringify(c.id) + ',' + JSON.stringify(c.name) + ',' + JSON.stringify(c.muscles||'') + ',' + JSON.stringify(c.eq) + ',' + JSON.stringify(c.sets||'') + ',' + JSON.stringify(c.rest||'') + ')">'
+            + '<div><div class="ai-name">' + eqBadge(c.eq, hasEq) + ' ' + c.name + '</div>'
+            + '<div class="ai-sub">' + (c.muscles || '') + (c.sets ? ' &middot; ' + c.sets : '') + '</div></div>'
+            + '<span style="color:#C8922A;font-size:18px">+</span></div>';
+    }).join('');
+}
+
+function addExercise(id, name, muscles, eq, sets, rest) {
+    routineData[activeDayIdx].exercises.push({
+        exercise_id: id, name: name, muscles: muscles,
+        eq: eq, sets: sets, rest: rest, notes: ''
+    });
+    renderExercises();
+    filterCatalogue();
+}
+
+/* ─── Save routine ─── */
+function saveRoutine() {
+    const payload = {
+        days: routineData.map(d => ({
+            day_key: d.day_key,
+            label: d.label,
+            exercises: d.exercises.map(e => ({
+                exercise_id: e.exercise_id,
+                target_sets: e.sets || null,
+                target_rest: e.rest || null,
+                notes: e.notes || null
+            }))
+        }))
+    };
+    const url = ADMIN_MODE
+        ? BASE + '/admin/api/user/' + TARGET_UID + '/routine'
+        : BASE + '/api/routine/config';
+    fetch(url, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    }).then(r => r.json()).then(d => {
+        if (d.error) { showToast(d.error, true); return; }
+        showToast('Routine saved!');
+        loadRoutine();  // reload to pick up any server-assigned IDs
+    }).catch(e => showToast('Failed: ' + e.message, true));
+}
+
+/* ─── Init ─── */
+document.addEventListener('DOMContentLoaded', () => {
+    loadRoutine();
+    loadCatalogue();
+});
+</script>
+</body>
+</html>

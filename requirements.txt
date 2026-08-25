@@ -1,0 +1,4 @@
+Flask>=3.0
+Werkzeug>=3.0
+requests>=2.31
+pypdf>=4.0          # optional: enables cheap text extraction before falling back to vision

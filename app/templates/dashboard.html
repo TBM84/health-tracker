@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Georgia,'Times New Roman',serif;background:#1F4349;color:#F7F0E3;min-height:100vh}
+a{color:#C8922A;text-decoration:none}
+a:hover{text-decoration:underline}
+
+.nav{background:#162e33;padding:12px 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #2a5a62;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav .brand{color:#C8922A;font-family:Georgia,serif;font-size:18px;font-weight:700;margin-right:auto}
+.nav a.link{color:#b8b0a3;text-decoration:none;font-size:14px;font-family:-apple-system,sans-serif;padding:6px 12px;border-radius:6px;transition:all .2s}
+.nav a.link:hover,.nav a.link.active{color:#F7F0E3;background:rgba(200,146,42,.15)}
+
+.container{max-width:800px;margin:0 auto;padding:24px}
+
+.greeting{margin-bottom:24px}
+.greeting h1{font-size:26px;color:#F7F0E3;margin-bottom:4px}
+.greeting p{font-size:14px;color:#b8b0a3;font-family:-apple-system,sans-serif}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:#1a3a3f;border:1px solid #2a5a62;border-radius:10px;padding:20px}
+.stat-card .label{font-size:11px;color:#b8b0a3;text-transform:uppercase;letter-spacing:.5px;font-family:-apple-system,sans-serif;margin-bottom:6px}
+.stat-card .value{font-size:26px;font-weight:700;color:#F7F0E3}
+.stat-card .sub{font-size:12px;color:#b8b0a3;margin-top:4px;font-family:-apple-system,sans-serif}
+.stat-card .value.gold{color:#C8922A}
+
+.quick-links{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.qlink{display:inline-block;padding:12px 24px;background:#C8922A;color:#1F4349;border-radius:8px;font-family:-apple-system,sans-serif;font-weight:600;font-size:14px;transition:background .2s}
+.qlink:hover{background:#daa83a;text-decoration:none}
+.qlink.outline{background:transparent;border:1px solid #2a5a62;color:#F7F0E3}
+.qlink.outline:hover{border-color:#C8922A;color:#C8922A}
+
+.welcome-card{background:#1a3a3f;border:1px solid #2a5a62;border-radius:10px;padding:24px;text-align:center;margin-bottom:24px}
+.welcome-card h2{color:#C8922A;font-size:20px;margin-bottom:8px}
+.welcome-card p{color:#b8b0a3;font-family:-apple-system,sans-serif;font-size:14px;line-height:1.6}
+
+.empty{color:#b8b0a3;font-style:italic;font-size:14px;font-family:-apple-system,sans-serif}
+
+@media(max-width:600px){
+  .container{padding:14px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .greeting h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="nav">
+  <span class="brand">Health</span>
+  <a href="{{ base }}/" class="link active">Dashboard</a>
+  <a href="{{ base }}/training" class="link">Training</a>
+  <a href="{{ base }}/profile" class="link">Profile</a>
+  <a href="{{ base }}/labs/" class="link">Bloodwork</a>
+</div>
+
+<div class="container">
+  <div class="greeting">
+    <h1 id="greeting-text">Hello{{ ', ' + user.display_name if user.display_name else '' }}.</h1>
+    <p id="greeting-sub">Loading your summary...</p>
+  </div>
+
+  <div class="quick-links">
+    <a href="{{ base }}/training" class="qlink">Log Workout</a>
+    <a href="{{ base }}/profile" class="qlink outline">Profile</a>
+    <a href="{{ base }}/labs/" class="qlink outline">Bloodwork</a>
+  </div>
+
+  <div class="stats" id="stats">
+    <div class="stat-card">
+      <div class="label">Last Workout</div>
+      <div class="value" id="s-last-type">--</div>
+      <div class="sub" id="s-last-date"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Streak</div>
+      <div class="value gold" id="s-streak">--</div>
+      <div class="sub">consecutive days</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Body Weight</div>
+      <div class="value" id="s-weight">--</div>
+      <div class="sub" id="s-weight-date"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Blood Pressure</div>
+      <div class="value" id="s-bp">--</div>
+      <div class="sub" id="s-bp-date"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total Workouts</div>
+      <div class="value gold" id="s-total">--</div>
+      <div class="sub" id="s-prs"></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Lab Panels</div>
+      <div class="value" id="s-labs">--</div>
+      <div class="sub"><a href="{{ base }}/labs/">View bloodwork</a></div>
+    </div>
+  </div>
+
+  <!-- shown only for brand-new users with no data -->
+  <div class="welcome-card" id="welcome" style="display:none">
+    <h2>Welcome to your health dashboard</h2>
+    <p>
+      Start by <a href="{{ base }}/training">logging your first workout</a> or
+      <a href="{{ base }}/profile">setting up your profile</a>.<br>
+      Your stats will appear here as you track your progress.
+    </p>
+  </div>
+</div>
+
+<script>
+const BASE = "{{ base }}";
+let LABELS = {
+  upper_a:'Upper A', lower_a:'Lower A',
+  upper_b:'Upper B', x3_full:'X3 Full Body'
+};
+
+function bpCat(s,d){
+  if(s<120&&d<80) return {l:'Normal',c:'#4a9e6d'};
+  if(s<130&&d<80) return {l:'Elevated',c:'#C8922A'};
+  if(s<140||d<90) return {l:'Stage 1',c:'#d4853a'};
+  return {l:'High',c:'#B0503E'};
+}
+
+/* Routine endpoint returns everything the dashboard needs in one call */
+fetch(BASE + '/api/routine/today')
+.then(r=>r.json())
+.then(d=>{
+  const sub = document.getElementById('greeting-sub');
+
+  // Update LABELS from rotation if available
+  if(d.rotation){for(const r of d.rotation) LABELS[r.day_key]=r.label}
+
+  if(d.total_workouts===0){
+    sub.textContent='No workouts yet. Ready to begin?';
+    document.getElementById('welcome').style.display='block';
+    document.getElementById('s-last-type').textContent='None yet';
+    document.getElementById('s-last-date').textContent='';
+    document.getElementById('s-streak').textContent='0';
+  } else {
+    const next = d.suggested_label||LABELS[d.suggested_type]||d.suggested_type;
+    sub.textContent = 'Next up: '+next;
+    const lastLbl = d.last_type ? (LABELS[d.last_type]||d.last_type) : '--';
+    document.getElementById('s-last-type').textContent = lastLbl;
+  }
+
+  document.getElementById('s-streak').textContent = d.streak;
+  document.getElementById('s-total').textContent = d.total_workouts;
+  document.getElementById('s-prs').textContent = d.pr_count+' personal record'+(d.pr_count===1?'':'s');
+  document.getElementById('s-labs').textContent = d.lab_panel_count;
+
+  if(d.latest_body_weight){
+    document.getElementById('s-weight').textContent = d.latest_body_weight+' lbs';
+    document.getElementById('s-weight-date').textContent = d.latest_body_weight_date;
+  } else {
+    document.getElementById('s-weight').textContent = '--';
+    document.getElementById('s-weight-date').textContent = 'Not recorded yet';
+  }
+})
+.catch(()=>{
+  document.getElementById('greeting-sub').textContent='';
+});
+
+/* Latest BP */
+fetch(BASE + '/api/bp?limit=1')
+.then(r=>r.json())
+.then(rows=>{
+  if(!rows||rows.length===0){
+    document.getElementById('s-bp').textContent='--';
+    document.getElementById('s-bp-date').textContent='No readings yet';
+    return;
+  }
+  const r=rows[0];
+  document.getElementById('s-bp').textContent=r.systolic+'/'+r.diastolic;
+  const cat=bpCat(r.systolic,r.diastolic);
+  document.getElementById('s-bp').style.color=cat.c;
+  try{
+    const dt=new Date(r.measured_at.replace(' ','T'));
+    document.getElementById('s-bp-date').textContent=dt.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  }catch(e){
+    document.getElementById('s-bp-date').textContent=r.measured_at;
+  }
+})
+.catch(()=>{});
+
+/* Most recent workout date for the "Last Workout" card */
+fetch(BASE + '/api/workouts?limit=1')
+.then(r=>r.json())
+.then(data=>{
+  if(data&&data.length>0){
+    document.getElementById('s-last-date').textContent=data[0].date;
+  }
+})
+.catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin{% if page == 'detail' %} — {{ target_user.email }}{% endif %}</title>
+<style>
+/* ── Palette: dark ink + cream + gold ─────────────────────────────────── */
+:root {
+  --ink:   #1F4349;
+  --cream: #F7F0E3;
+  --gold:  #C8922A;
+  --muted: #a0b0a8;
+  --red:   #b04040;
+  --green: #408040;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--ink);
+  color: var(--cream);
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.5;
+  padding: 1.5rem 1rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+a { color: var(--gold); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { font-weight: normal; }
+h1 { font-size: 1.6rem; margin-bottom: 1rem; border-bottom: 1px solid var(--gold); padding-bottom: .4rem; }
+h2 { font-size: 1.25rem; color: var(--gold); margin: 1.8rem 0 .6rem; }
+
+/* ── Headline cards ───────────────────────────────────────────────────── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: .8rem;
+  margin-bottom: .5rem;
+}
+.card {
+  background: rgba(247,240,227,.07);
+  border: 1px solid rgba(200,146,42,.25);
+  border-radius: 6px;
+  padding: .8rem;
+  text-align: center;
+}
+.card .num {
+  font-size: 1.8rem;
+  color: var(--gold);
+  display: block;
+}
+.card .label {
+  font-size: .8rem;
+  color: var(--muted);
+}
+
+/* ── Engagement callout ───────────────────────────────────────────────── */
+.callout {
+  background: rgba(176,64,64,.15);
+  border-left: 3px solid var(--red);
+  padding: .6rem 1rem;
+  margin-bottom: 1rem;
+  font-size: .9rem;
+}
+.callout strong { color: var(--gold); }
+
+/* ── Scrollable tables ────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 1.5rem; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+  font-size: .85rem;
+}
+th, td {
+  text-align: left;
+  padding: .45rem .6rem;
+  border-bottom: 1px solid rgba(247,240,227,.1);
+  white-space: nowrap;
+}
+th { color: var(--gold); font-weight: normal; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+tr:hover { background: rgba(247,240,227,.04); }
+
+/* ── Badges ───────────────────────────────────────────────────────────── */
+.badge {
+  display: inline-block;
+  font-size: .7rem;
+  padding: .1rem .4rem;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.badge-admin  { background: var(--gold); color: var(--ink); }
+.badge-active { background: var(--green); color: #fff; }
+.badge-inactive { background: var(--red); color: #fff; }
+
+/* ── Toggle button ────────────────────────────────────────────────────── */
+.btn {
+  display: inline-block;
+  padding: .4rem 1rem;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--gold);
+  font-family: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.btn:hover { background: var(--gold); color: var(--ink); }
+.btn-danger { border-color: var(--red); color: var(--red); }
+.btn-danger:hover { background: var(--red); color: #fff; }
+
+/* ── Detail info pairs ────────────────────────────────────────────────── */
+.info-grid {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: .25rem .8rem;
+  margin-bottom: 1.2rem;
+  font-size: .9rem;
+}
+.info-grid dt { color: var(--muted); }
+.info-grid dd { color: var(--cream); }
+
+.privacy-note {
+  background: rgba(247,240,227,.06);
+  border: 1px solid rgba(200,146,42,.2);
+  border-radius: 4px;
+  padding: .5rem .8rem;
+  font-size: .8rem;
+  color: var(--muted);
+  margin-bottom: 1.2rem;
+}
+
+.back { display: inline-block; margin-bottom: 1rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+
+{% if page == 'index' %}
+{# ══════════════════════════════════════════════════════════════════════ #}
+{#  DASHBOARD                                                            #}
+{# ══════════════════════════════════════════════════════════════════════ #}
+<h1>Admin Dashboard</h1>
+
+{# ── Headline numbers ────────────────────────────────────────────────── #}
+<div class="cards">
+  <div class="card"><span class="num">{{ headlines.total_users }}</span><span class="label">Total Users</span></div>
+  <div class="card"><span class="num">{{ headlines.active_7d }}</span><span class="label">Active 7 d</span></div>
+  <div class="card"><span class="num">{{ headlines.active_30d }}</span><span class="label">Active 30 d</span></div>
+  <div class="card"><span class="num">{{ headlines.new_this_week }}</span><span class="label">New This Week</span></div>
+  <div class="card"><span class="num">{{ headlines.total_panels }}</span><span class="label">Lab Panels</span></div>
+  <div class="card"><span class="num">{{ headlines.total_workouts }}</span><span class="label">Workouts</span></div>
+</div>
+
+{# ── Engagement gap ──────────────────────────────────────────────────── #}
+<div class="callout">
+  <strong>{{ dormant }}</strong> registered user{{ 's' if dormant != 1 }} ha{{ 's' if dormant == 1 else 've' }} logged zero workouts and zero lab panels.
+</div>
+
+{# ── Feature usage ───────────────────────────────────────────────────── #}
+<h2>Feature Usage</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Event</th><th>Last 7 d</th><th>Last 30 d</th><th>All Time</th></tr></thead>
+  <tbody>
+  {% for f in features %}
+    <tr>
+      <td>{{ f.event }}</td>
+      <td>{{ f.cnt_7d }}</td>
+      <td>{{ f.cnt_30d }}</td>
+      <td>{{ f.cnt_all }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" style="color:var(--muted)">No usage events recorded yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{# ── User table ──────────────────────────────────────────────────────── #}
+<h2>Users</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Email</th><th>Name</th><th>Joined</th><th>Last Seen</th><th>Workouts</th><th>Panels</th><th>Flags</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td><a href="{{ url_for('admin.user_detail', user_id=u.id) }}">{{ u.email }}</a></td>
+      <td>{{ u.display_name or '—' }}</td>
+      <td>{{ u.created_at[:10] if u.created_at else '—' }}</td>
+      <td>{{ u.last_seen_at[:16]|replace('T',' ') if u.last_seen_at else 'never' }}</td>
+      <td>{{ u.workout_count }}</td>
+      <td>{{ u.panel_count }}</td>
+      <td>
+        {% if u.is_admin %}<span class="badge badge-admin">admin</span> {% endif %}
+        {% if u.is_active %}<span class="badge badge-active">active</span>{% else %}<span class="badge badge-inactive">inactive</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{# ── Recent activity ─────────────────────────────────────────────────── #}
+<h2>Recent Activity</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>When</th><th>User</th><th>Event</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for a in activity %}
+    <tr>
+      <td>{{ a.created_at[:16]|replace('T',' ') }}</td>
+      <td>{{ a.email or 'anonymous' }}</td>
+      <td>{{ a.event }}</td>
+      <td>{{ a.detail or '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" style="color:var(--muted)">No events yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% elif page == 'detail' %}
+{# ══════════════════════════════════════════════════════════════════════ #}
+{#  USER DETAIL                                                          #}
+{# ══════════════════════════════════════════════════════════════════════ #}
+<a class="back" href="{{ url_for('admin.index') }}">&larr; Dashboard</a>
+<h1>{{ target_user.email }}</h1>
+
+<div class="privacy-note">
+  Lab data is available for coaching.
+  Every access is logged for transparency.
+</div>
+
+<dl class="info-grid">
+  <dt>Display Name</dt>  <dd>{{ target_user.display_name or '—' }}</dd>
+  <dt>Joined</dt>        <dd>{{ target_user.created_at[:10] if target_user.created_at else '—' }}</dd>
+  <dt>Last Seen</dt>     <dd>{{ target_user.last_seen_at[:16]|replace('T',' ') if target_user.last_seen_at else 'never' }}</dd>
+  <dt>Status</dt>
+  <dd>
+    {% if target_user.is_active %}<span class="badge badge-active">active</span>{% else %}<span class="badge badge-inactive">inactive</span>{% endif %}
+    {% if target_user.is_admin %}<span class="badge badge-admin">admin</span>{% endif %}
+  </dd>
+  <dt>Workouts</dt>      <dd>{{ counts.workout_count }}</dd>
+  <dt>Lab Panels</dt>    <dd>{{ counts.panel_count }}</dd>
+  <dt>BP Readings</dt>   <dd>{{ counts.bp_count }}</dd>
+  <dt>Active Supplements</dt> <dd>{{ counts.supplement_count }}</dd>
+</dl>
+
+{% if counts.panel_count > 0 %}
+<a class="btn" href="{{ url_for('admin.user_labs', user_id=target_user.id) }}"
+   style="margin-bottom:1rem;display:inline-block">View Lab Results</a>
+{% endif %}
+
+<a class="btn" href="{{ url_for('admin.user_routine', user_id=target_user.id) }}"
+   style="margin-bottom:1rem;display:inline-block;margin-left:.5rem">Edit Routine</a>
+
+{# ── Toggle active ───────────────────────────────────────────────────── #}
+<form method="post" action="{{ url_for('admin.toggle_active', user_id=target_user.id) }}" style="margin-bottom:1.8rem;">
+  {% if target_user.is_active %}
+    <button type="submit" class="btn btn-danger"
+            onclick="return confirm('Deactivate this account?')">Deactivate Account</button>
+  {% else %}
+    <button type="submit" class="btn">Reactivate Account</button>
+  {% endif %}
+</form>
+
+{# ── User's recent events ────────────────────────────────────────────── #}
+<h2>Recent Events</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>When</th><th>Event</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td>{{ e.created_at[:16]|replace('T',' ') }}</td>
+      <td>{{ e.event }}</td>
+      <td>{{ e.detail or '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" style="color:var(--muted)">No events for this user.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% elif page == 'user_labs' %}
+{# ══════════════════════════════════════════════════════════════════════ #}
+{#  USER LAB RESULTS (read-only coaching view)                           #}
+{# ══════════════════════════════════════════════════════════════════════ #}
+<a class="back" href="{{ url_for('admin.user_detail', user_id=target_user.id) }}">&larr; {{ target_user.email }}</a>
+<h1>Lab Results &mdash; {{ target_user.display_name or target_user.email }}</h1>
+
+<div class="privacy-note">
+  Read-only coaching view. Every access is logged.
+</div>
+
+{# ── Panel list ─────────────────────────────────────────────────────── #}
+{% if panels %}
+<h2>Panels</h2>
+{% for p in panels %}
+<a href="{{ url_for('admin.user_panel', user_id=target_user.id, panel_id=p['id']) }}" style="text-decoration:none;color:inherit">
+<div style="background:rgba(247,240,227,.07);border:1px solid rgba(200,146,42,.25);border-radius:6px;padding:.8rem 1rem;margin-bottom:.5rem;display:flex;justify-content:space-between;align-items:center">
+  <div>
+    <strong>{{ p['panel_type'] or 'Lab Panel' }}</strong><br>
+    <span style="font-size:.85rem;color:var(--muted)">
+      {{ p['panel_date'] }}
+      {% if p['lab_name'] %} &middot; {{ p['lab_name'] }}{% endif %}
+    </span>
+  </div>
+  <div>
+    {% if p['ai_status'] == 'done' %}
+      <span style="color:var(--green)">Parsed</span>
+    {% elif p['ai_status'] == 'failed' %}
+      <span style="color:var(--red)">Failed</span>
+    {% else %}
+      <span style="color:var(--gold)">{{ p['ai_status']|capitalize }}</span>
+    {% endif %}
+  </div>
+</div>
+</a>
+{% endfor %}
+{% else %}
+<p style="color:var(--muted)">No lab panels uploaded yet.</p>
+{% endif %}
+
+{# ── Trend charts ───────────────────────────────────────────────────── #}
+{% if trend_names %}
+<h2>Trends</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin:1rem 0">
+{% for name in trend_names %}
+  <div style="background:rgba(247,240,227,.07);border-radius:8px;padding:.8rem">
+    <h3 style="font-size:.95rem;color:var(--gold);margin-bottom:.4rem">{{ name }}</h3>
+    <canvas id="achart-{{ loop.index }}" height="160" style="width:100%;height:160px"></canvas>
+  </div>
+{% endfor %}
+</div>
+
+<script>
+(function(){
+  var td = {{ trend_data|safe }};
+  var names = {{ trend_names|tojson }};
+  var CREAM = "#F7F0E3", GOLD = "#C8922A", RED = "#B0503E";
+  var PAD = {t:18, r:12, b:28, l:48};
+
+  names.forEach(function(name, ni){
+    var c = document.getElementById("achart-" + (ni+1));
+    if(!c) return;
+    var ctx = c.getContext("2d");
+    var dpr = window.devicePixelRatio || 1;
+    var W = c.clientWidth, H = c.clientHeight;
+    c.width = W * dpr; c.height = H * dpr;
+    ctx.scale(dpr, dpr);
+
+    var pts = td[name];
+    if(!pts || pts.length < 2) return;
+
+    var vals = pts.map(function(p){return p.value});
+    var refLo = pts[0].ref_low, refHi = pts[0].ref_high;
+
+    var yMin = Math.min.apply(null, vals), yMax = Math.max.apply(null, vals);
+    if(refLo !== null && refLo < yMin) yMin = refLo;
+    if(refHi !== null && refHi > yMax) yMax = refHi;
+    var yPad = (yMax - yMin) * 0.15 || 1;
+    yMin -= yPad; yMax += yPad;
+
+    var pw = W - PAD.l - PAD.r, ph = H - PAD.t - PAD.b;
+
+    function xPos(i){return PAD.l + (i / (pts.length - 1)) * pw}
+    function yPos(v){return PAD.t + (1 - (v - yMin) / (yMax - yMin)) * ph}
+
+    if(refLo !== null && refHi !== null){
+      ctx.fillStyle = "rgba(109,186,122,0.1)";
+      var ry1 = yPos(refHi), ry2 = yPos(refLo);
+      ctx.fillRect(PAD.l, ry1, pw, ry2 - ry1);
+      ctx.strokeStyle = "rgba(109,186,122,0.35)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(PAD.l, ry1); ctx.lineTo(PAD.l+pw, ry1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PAD.l, ry2); ctx.lineTo(PAD.l+pw, ry2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach(function(p,i){
+      var x = xPos(i), y = yPos(p.value);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    pts.forEach(function(p,i){
+      var x = xPos(i), y = yPos(p.value);
+      var oor = (p.flag && p.flag !== "normal");
+      ctx.fillStyle = oor ? RED : GOLD;
+      ctx.beginPath(); ctx.arc(x,y, oor ? 5 : 4, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = oor ? RED : CREAM;
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(p.value.toFixed(1), x, y - 8);
+    });
+
+    ctx.fillStyle = CREAM;
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "center";
+    pts.forEach(function(p,i){
+      if(pts.length <= 5 || i === 0 || i === pts.length-1 || i % Math.ceil(pts.length/4) === 0){
+        var lbl = (p.date||"").slice(5);
+        ctx.fillText(lbl, xPos(i), H - PAD.b + 14);
+      }
+    });
+
+    ctx.fillStyle = CREAM;
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(yMax.toFixed(1), PAD.l - 4, PAD.t + 10);
+    ctx.fillText(yMin.toFixed(1), PAD.l - 4, H - PAD.b);
+  });
+})();
+</script>
+{% endif %}
+
+{% elif page == 'user_panel' %}
+{# ══════════════════════════════════════════════════════════════════════ #}
+{#  USER PANEL DETAIL (read-only coaching view)                          #}
+{# ══════════════════════════════════════════════════════════════════════ #}
+<a class="back" href="{{ url_for('admin.user_labs', user_id=target_user.id) }}">&larr; {{ target_user.email }} Lab Results</a>
+
+<h1>{{ detail_panel['panel_type'] or 'Lab Panel' }}</h1>
+<p style="font-size:.9rem;color:var(--muted)">
+  {{ detail_panel['panel_date'] }}
+  {% if detail_panel['lab_name'] %} &middot; {{ detail_panel['lab_name'] }}{% endif %}
+  {% if detail_panel['ordering_doctor'] %} &middot; Dr. {{ detail_panel['ordering_doctor'] }}{% endif %}
+  &middot; Patient: {{ target_user.display_name or target_user.email }}
+</p>
+
+<div class="privacy-note">
+  Read-only coaching view. Every access is logged.
+</div>
+
+{% if detail_panel['ai_status'] == 'done' and detail_panel['ai_summary'] %}
+<div style="background:rgba(247,240,227,.07);border-radius:8px;padding:1.2rem;margin:1rem 0;white-space:pre-wrap">{{ detail_panel['ai_summary'] }}</div>
+{% elif detail_panel['ai_status'] == 'failed' %}
+<p style="color:var(--red)">Parsing failed: {{ detail_panel['ai_error'] or 'Unknown error' }}</p>
+{% endif %}
+
+{% if detail_markers %}
+<h2 style="font-size:1.1rem;color:var(--gold);margin:1.5rem 0 .5rem">Markers</h2>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Marker</th><th>Value</th><th>Unit</th><th>Reference</th><th>Flag</th></tr>
+  </thead>
+  <tbody>
+  {% for m in detail_markers %}
+    <tr>
+      <td title="{{ m['marker_raw'] or '' }}">{{ m['marker'] }}</td>
+      <td>{{ m['value'] if m['value'] is not none else m['value_text'] or '&mdash;' }}</td>
+      <td>{{ m['unit'] or '' }}</td>
+      <td>
+        {% if m['ref_low'] is not none and m['ref_high'] is not none %}
+          {{ m['ref_low'] }} &ndash; {{ m['ref_high'] }}
+        {% elif m['ref_high'] is not none %}
+          &le; {{ m['ref_high'] }}
+        {% elif m['ref_low'] is not none %}
+          &ge; {{ m['ref_low'] }}
+        {% else %}
+          &mdash;
+        {% endif %}
+      </td>
+      <td>
+        {% if m['flag'] in ('high', 'critical') %}
+          <span style="color:var(--red);font-weight:bold">{{ m['flag']|capitalize }}</span>
+        {% elif m['flag'] == 'low' %}
+          <span style="color:var(--red)">{{ m['flag']|capitalize }}</span>
+        {% else %}
+          <span style="color:var(--green)">{{ (m['flag'] or 'normal')|capitalize }}</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p style="color:var(--muted)">No markers parsed for this panel.</p>
+{% endif %}
+
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,48 @@
+# Health App — .gitignore
+#
+# This repository is intended to be public from the first commit. Nothing
+# below has ever been committed, and nothing below should ever be. Anything
+# that reaches git history stays there even after deletion, so the defaults
+# are deliberately aggressive: block whole categories, not individual files.
+
+# ── Secrets ───────────────────────────────────────────────────────────────
+.env
+env
+*.env
+.secret_key
+*.pem
+*.key
+credentials*.json
+
+# ── User data ─────────────────────────────────────────────────────────────
+# Real people's health information. Never in the repo, not even a sample.
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+app/uploads/
+uploads/
+
+# ── Python ────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# ── Editors / OS ──────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ── Runtime noise ─────────────────────────────────────────────────────────
+*.log
+logs/
+*.ctl
+*.pid
+*.bak
+*.tmp

@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Georgia,'Times New Roman',serif;background:#1F4349;color:#F7F0E3;min-height:100vh}
+a{color:#C8922A;text-decoration:none}
+a:hover{text-decoration:underline}
+
+.nav{background:#162e33;padding:12px 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid #2a5a62;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav .brand{color:#C8922A;font-family:Georgia,serif;font-size:18px;font-weight:700;margin-right:auto}
+.nav a.link{color:#b8b0a3;text-decoration:none;font-size:14px;font-family:-apple-system,sans-serif;padding:6px 12px;border-radius:6px;transition:all .2s}
+.nav a.link:hover,.nav a.link.active{color:#F7F0E3;background:rgba(200,146,42,.15)}
+
+.container{max-width:900px;margin:0 auto;padding:24px}
+
+.card{background:#1a3a3f;border:1px solid #2a5a62;border-radius:10px;padding:20px;margin-bottom:20px}
+.card h2{color:#C8922A;font-size:18px;margin-bottom:14px}
+
+.btn{padding:10px 24px;background:#C8922A;color:#1F4349;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:-apple-system,sans-serif;transition:background .2s}
+.btn:hover{background:#daa83a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-danger{padding:6px 12px;background:rgba(176,80,62,.15);color:#B0503E;border:1px solid rgba(176,80,62,.3);border-radius:6px;cursor:pointer;font-size:12px;font-family:-apple-system,sans-serif;transition:all .2s}
+.btn-danger:hover{background:rgba(176,80,62,.3)}
+
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.stat-item{background:#162e33;border-radius:8px;padding:14px;text-align:center}
+.stat-val{font-size:26px;font-weight:700;color:#F7F0E3}
+.stat-label{font-size:11px;color:#b8b0a3;margin-top:4px;font-family:-apple-system,sans-serif}
+
+/* Workout type toggles */
+.type-toggle{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.type-btn{padding:10px 20px;border:2px solid #2a5a62;background:#1a3a3f;color:#b8b0a3;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;font-family:-apple-system,sans-serif;transition:all .2s}
+.type-btn.selected{border-color:#C8922A;background:rgba(200,146,42,.12);color:#C8922A}
+
+/* Exercise rows */
+.ex-row{background:#162e33;border-radius:8px;padding:14px;margin-bottom:10px}
+.ex-name{font-weight:600;color:#F7F0E3;font-size:15px;margin-bottom:2px}
+.ex-muscles{font-size:12px;color:#b8b0a3;font-family:-apple-system,sans-serif;margin-bottom:8px}
+.ex-fields{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-family:-apple-system,sans-serif}
+.ex-fields label{font-size:11px;color:#b8b0a3}
+.ex-fields input[type="number"]{width:64px;padding:6px 8px;background:#1a3a3f;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:14px;text-align:center;font-family:-apple-system,sans-serif}
+.ex-fields input:focus{outline:none;border-color:#C8922A}
+.ex-fields select{padding:6px 8px;background:#1a3a3f;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:13px;font-family:-apple-system,sans-serif}
+
+/* Multi-set grid */
+.sets-header{display:grid;gap:8px;padding:0 0 4px;font-size:11px;color:#6b8080;text-transform:uppercase;letter-spacing:.5px;font-family:-apple-system,sans-serif}
+.set-row{display:grid;gap:8px;align-items:center;padding:4px 0}
+.set-row:nth-child(even){background:rgba(22,46,51,.4);border-radius:4px;padding:4px}
+.set-label{font-size:12px;color:#b8b0a3;font-weight:600;font-family:-apple-system,sans-serif}
+.set-row input[type="number"]{width:64px;padding:6px 8px;background:#1a3a3f;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:14px;text-align:center;font-family:-apple-system,sans-serif}
+.set-row input:focus{outline:none;border-color:#C8922A}
+/* 4-col for DB (set|weight|reps|partials), 3-col for pullup/x3 (set|reps|partials) */
+.g4{grid-template-columns:50px 1fr 1fr 1fr}
+.g3{grid-template-columns:50px 1fr 1fr}
+
+/* Band selector */
+.band-selector{display:flex;gap:6px;flex-wrap:wrap}
+.band-btn{width:32px;height:32px;border-radius:6px;border:2px solid transparent;cursor:pointer;transition:all .2s}
+.band-btn.selected{border-color:#C8922A;transform:scale(1.15);box-shadow:0 0 8px rgba(200,146,42,.4)}
+.band-btn[data-band="white"]{background:#e8e8e8}
+.band-btn[data-band="light_grey"]{background:#9ca3af}
+.band-btn[data-band="dark_grey"]{background:#4b5563}
+.band-btn[data-band="black"]{background:#1f2937;border-color:#4b5563}
+.band-btn[data-band="elite"]{background:linear-gradient(135deg,#d4a017,#b8860b)}
+
+/* Equipment badges */
+.eq-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;font-family:-apple-system,sans-serif;vertical-align:middle;margin-right:4px}
+.eq-db{background:#2a6090;color:#fff}
+.eq-x3{background:#C8922A;color:#1F4349}
+.eq-bar{background:#4a9e6d;color:#fff}
+
+/* Routine list */
+.routine-ex{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#162e33;border-radius:8px;margin-bottom:6px;font-family:-apple-system,sans-serif;font-size:14px}
+.routine-ex .re-name{font-weight:600;color:#F7F0E3}
+.routine-ex .re-sub{font-size:12px;color:#b8b0a3}
+.upgrade-badge{display:inline-block;padding:2px 8px;background:rgba(74,158,109,.15);color:#4a9e6d;border-radius:4px;font-size:11px;font-weight:600}
+
+/* History */
+.hist-item{background:#162e33;border-radius:8px;padding:14px;margin-bottom:8px;cursor:pointer;border:1px solid #2a5a62;transition:border-color .2s}
+.hist-item:hover{border-color:#C8922A}
+.hist-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.hist-type{font-weight:600;color:#F7F0E3;text-transform:capitalize}
+.hist-date{color:#b8b0a3;font-size:13px;font-family:-apple-system,sans-serif}
+.hist-details{display:none;margin-top:12px;padding-top:12px;border-top:1px solid #2a5a62}
+.hist-item.expanded .hist-details{display:block}
+.hist-table{width:100%;border-collapse:collapse;font-size:13px;font-family:-apple-system,sans-serif}
+.hist-table th{text-align:left;padding:6px 8px;color:#b8b0a3;font-size:11px;text-transform:uppercase;border-bottom:1px solid #2a5a62}
+.hist-table td{padding:6px 8px;border-bottom:1px solid rgba(42,90,98,.3)}
+
+/* Progress */
+.progress-bar-wrap{background:#162e33;border-radius:4px;height:20px;overflow:hidden;margin:3px 0}
+.progress-bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:11px;font-weight:600;color:#fff;min-width:20px;font-family:-apple-system,sans-serif}
+.pr-badge{display:inline-block;padding:2px 8px;background:rgba(200,146,42,.15);color:#C8922A;border-radius:4px;font-size:11px;font-weight:600;font-family:-apple-system,sans-serif}
+
+/* BP section */
+.bp-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#162e33;border-radius:8px;margin-bottom:6px;font-family:-apple-system,sans-serif;font-size:14px}
+.bp-val{font-size:17px;font-weight:600;color:#F7F0E3;min-width:70px}
+.bp-cat{font-size:11px;font-weight:600;text-transform:uppercase;min-width:60px}
+.bp-pulse{font-size:13px;color:#b8b0a3;min-width:50px}
+.bp-meta{flex:1;font-size:12px;color:#b8b0a3}
+
+input[type="text"],select{padding:8px 10px;background:#162e33;border:1px solid #2a5a62;border-radius:6px;color:#F7F0E3;font-size:14px;font-family:-apple-system,sans-serif}
+
+.toast{position:fixed;bottom:24px;right:24px;padding:14px 24px;background:#4a9e6d;color:#fff;border-radius:8px;font-weight:600;z-index:1000;transform:translateY(80px);opacity:0;transition:all .3s;font-family:-apple-system,sans-serif}
+.toast.show{transform:translateY(0);opacity:1}
+
+.empty{color:#b8b0a3;font-style:italic;font-size:14px;font-family:-apple-system,sans-serif}
+
+@media(max-width:600px){
+  .container{padding:12px}
+  .nav{gap:8px;padding:10px 12px}
+  .stat-grid{grid-template-columns:repeat(3,1fr)}
+  .ex-fields{flex-direction:column;align-items:flex-start}
+  .type-toggle{gap:4px}
+  .type-btn{padding:8px 12px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="nav">
+  <span class="brand">Health</span>
+  <a href="{{ base }}/" class="link">Dashboard</a>
+  <a href="{{ base }}/training" class="link active">Training</a>
+  <a href="{{ base }}/profile" class="link">Profile</a>
+  <a href="{{ base }}/labs/" class="link">Bloodwork</a>
+</div>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="card" id="stats-card">
+    <h2>Training</h2>
+    <div class="stat-grid">
+      <div class="stat-item"><div class="stat-val" id="st-total">-</div><div class="stat-label">Workouts</div></div>
+      <div class="stat-item"><div class="stat-val" id="st-streak">-</div><div class="stat-label">Day Streak</div></div>
+      <div class="stat-item"><div class="stat-val" id="st-prs">-</div><div class="stat-label">PRs</div></div>
+    </div>
+  </div>
+
+  <!-- Today's Routine -->
+  <div class="card" id="routine-card">
+    <h2>Today's Routine</h2>
+    <p style="color:#b8b0a3;margin-bottom:10px;font-size:13px;font-family:-apple-system,sans-serif" id="routine-hint">Loading...</p>
+    <div id="routine-list"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn" onclick="startWorkout()">Start Workout</button>
+      <a href="{{ base }}/routine/edit" class="btn" style="background:transparent;border:1px solid #C8922A;color:#C8922A;text-decoration:none">Edit Routine</a>
+    </div>
+  </div>
+
+  <!-- Workout Logger (hidden until Start) -->
+  <div class="card" id="logger-card" style="display:none">
+    <h2>Log Workout</h2>
+    <div class="type-toggle" id="type-toggle"></div>
+    <div id="target-banner"></div>
+    <div id="exercise-list"></div>
+    <div style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-family:-apple-system,sans-serif">
+      <div><label style="font-size:12px;color:#b8b0a3">Body Weight (lbs)</label><br>
+        <input type="number" id="body-weight" placeholder="Optional" style="width:100px"></div>
+      <div><label style="font-size:12px;color:#b8b0a3">Fatigue (1-10)</label><br>
+        <input type="number" id="fatigue-rating" min="1" max="10" placeholder="1-10" style="width:80px"></div>
+      <div style="flex:1;min-width:180px"><label style="font-size:12px;color:#b8b0a3">Notes</label><br>
+        <input type="text" id="workout-notes" placeholder="Optional" style="width:100%"></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <button class="btn" onclick="saveWorkout()">Save Workout</button>
+      <button class="btn-danger" onclick="cancelWorkout()">Cancel</button>
+      <span id="draft-ind" style="color:#4a9e6d;font-size:12px;font-family:-apple-system,sans-serif"></span>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <h2>Workout History</h2>
+    <div id="history"><p class="empty">Loading...</p></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="card">
+    <h2>Progress</h2>
+    <div style="margin-bottom:12px">
+      <select id="progress-select" onchange="loadProgress()" style="min-width:220px">
+        <option value="">Select exercise...</option>
+      </select>
+    </div>
+    <div id="progress-chart"></div>
+    <div id="progress-prs" style="margin-top:14px"></div>
+  </div>
+
+  <!-- Blood Pressure Quick Log -->
+  <div class="card">
+    <h2>Blood Pressure</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;font-family:-apple-system,sans-serif">
+      <div><label style="font-size:11px;color:#b8b0a3">Systolic</label><br>
+        <input type="number" id="bp-sys" min="50" max="260" placeholder="120" style="width:76px;text-align:center"></div>
+      <div style="font-size:22px;color:#b8b0a3;padding-bottom:4px">/</div>
+      <div><label style="font-size:11px;color:#b8b0a3">Diastolic</label><br>
+        <input type="number" id="bp-dia" min="30" max="200" placeholder="80" style="width:76px;text-align:center"></div>
+      <div><label style="font-size:11px;color:#b8b0a3">Pulse</label><br>
+        <input type="number" id="bp-pulse" min="30" max="220" placeholder="65" style="width:76px;text-align:center"></div>
+      <div style="flex:1;min-width:140px"><label style="font-size:11px;color:#b8b0a3">Notes</label><br>
+        <input type="text" id="bp-notes" placeholder="morning, etc." style="width:100%"></div>
+      <button class="btn" onclick="logBP()" style="height:36px;padding:0 16px;font-size:13px">Log</button>
+    </div>
+    <div id="bp-list" style="max-height:300px;overflow-y:auto"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = "{{ base }}";
+/* ─── Dynamic exercise definitions (loaded from API) ─── */
+let LABELS = {};     // day_key -> label, populated from /api/routine/today
+let EXERCISES = {};  // day_key -> [{name,muscles,eq,sets,rest}], populated lazily
+
+const BANDS=[
+  {id:'white',label:'White',range:'15-50 lbs'},
+  {id:'light_grey',label:'Light Grey',range:'25-80 lbs'},
+  {id:'dark_grey',label:'Dark Grey',range:'50-120 lbs'},
+  {id:'black',label:'Black',range:'60-150 lbs'},
+  {id:'elite',label:'Elite',range:'110-300 lbs'}
+];
+
+let currentType='upper_a';
+let exSel={};
+let lastWD=null;  // last workout data for pre-populating
+
+/* ─── Helpers ─── */
+function eqBadge(eq){
+  if(eq==='db') return '<span class="eq-badge eq-db">DB</span>';
+  if(eq==='x3') return '<span class="eq-badge eq-x3">X3</span>';
+  if(eq==='pullup') return '<span class="eq-badge eq-bar">BAR</span>';
+  return '';
+}
+function bandLabel(id){
+  if(!id||id==='n/a'||id==='none') return '';
+  if(id.includes('+')) return id.split('+').map(b=>{const f=BANDS.find(x=>x.id===b);return f?f.label:b}).join(' + ');
+  const b=BANDS.find(x=>x.id===id);return b?b.label:id;
+}
+function resistLabel(o){
+  const p=[];
+  if(o.weight_lbs) p.push(o.weight_lbs+' lbs');
+  if(o.band_color&&o.band_color!=='n/a'&&o.band_color!=='none'&&o.band_color!=='bodyweight'){
+    if(!isNaN(o.band_color)){if(!p.length) p.push(o.band_color+' lbs')}
+    else p.push(bandLabel(o.band_color));
+  }
+  if(o.band_color==='bodyweight') p.push('Bodyweight');
+  return p.join(' + ');
+}
+function setCount(s){if(!s)return 1;const n=parseInt(s);return(isNaN(n)||n<1)?1:n}
+function lastSet(name,si){
+  if(!lastWD||!lastWD.exercises||!lastWD.exercises[name])return null;
+  const sets=lastWD.exercises[name].sets;
+  return(sets&&si<sets.length)?sets[si]:null;
+}
+function showToast(msg,err){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=err?'#B0503E':'#4a9e6d';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ─── Load routine / stats ─── */
+function loadRoutine(){
+  fetch(BASE + '/api/routine/today').then(r=>r.json()).then(d=>{
+    document.getElementById('st-total').textContent=d.total_workouts;
+    document.getElementById('st-streak').textContent=d.streak;
+    document.getElementById('st-prs').textContent=d.pr_count;
+
+    // Populate LABELS from rotation
+    LABELS={};
+    if(d.rotation){for(const r of d.rotation) LABELS[r.day_key]=r.label}
+
+    // Store today's exercises
+    if(d.exercises && d.exercises.length){
+      EXERCISES[d.suggested_type]=d.exercises.map(e=>({
+        name:e.exercise, muscles:e.muscles||'', eq:e.eq||'db',
+        sets:e.sets||'', rest:e.rest||'90s'
+      }));
+    }
+
+    const hint=document.getElementById('routine-hint');
+    currentType=d.suggested_type;
+    const label=d.suggested_label||LABELS[d.suggested_type]||d.suggested_type;
+    if(d.last_type){
+      hint.textContent='Last: '+(LABELS[d.last_type]||d.last_type)+'. Next up: '+label;
+    } else {
+      hint.textContent='No workouts logged yet. Start with your first routine!';
+    }
+
+    document.getElementById('routine-list').innerHTML=d.exercises.map((ex,i)=>{
+      const res=resistLabel(ex);
+      const last=ex.last_reps?' &middot; Last: '+ex.last_reps+' reps':'';
+      return '<div class="routine-ex"><div style="flex:1"><div class="re-name">'+eqBadge(ex.eq||'db')+' '+ex.exercise+'</div>'
+        +'<div class="re-sub">'+(ex.sets||'')+' &middot; Rest: '+(ex.rest||'90s')+(res?' &middot; '+res:'')+last+'</div></div>'
+        +(ex.upgrade_hint?'<span class="upgrade-badge">UPGRADE BAND</span>':'')+'</div>';
+    }).join('');
+
+    // Rebuild progress select dropdown from routine data
+    rebuildProgressSelect();
+  });
+  loadHistory();
+}
+
+function rebuildProgressSelect(){
+  // Collect all unique exercises across loaded routine days
+  const sel=document.getElementById('progress-select');
+  const oldVal=sel.value;
+  let html='<option value="">Select exercise...</option>';
+  const seen=new Set();
+  for(const[dk,label] of Object.entries(LABELS)){
+    const exs=EXERCISES[dk];
+    if(!exs)continue;
+    html+='<optgroup label="'+label+'">';
+    for(const e of exs){
+      if(!seen.has(e.name)){
+        seen.add(e.name);
+        html+='<option'+(e.name===oldVal?' selected':'')+'>'+e.name+'</option>';
+      }
+    }
+    html+='</optgroup>';
+  }
+  sel.innerHTML=html;
+  // Lazy-load exercise defs for all days so the progress dropdown is complete
+  for(const r of Object.keys(LABELS)){
+    if(!EXERCISES[r]){
+      fetch(BASE+'/api/routine/day/'+r+'/exercises').then(res=>res.json()).then(exs=>{
+        if(Array.isArray(exs)){
+          EXERCISES[r]=exs.map(e=>({name:e.exercise,muscles:e.muscles||'',eq:e.eq||'db',sets:e.sets||'',rest:e.rest||'90s'}));
+          rebuildProgressSelect();
+        }
+      });
+    }
+  }
+}
+
+/* ─── Last workout for pre-populating ─── */
+function loadLast(type){
+  fetch(BASE + '/api/workouts?type='+type+'&limit=5')
+  .then(r=>r.json())
+  .then(data=>{
+    if(!data.length){lastWD=null;renderExercises();return}
+    // Merge across recent workouts so skipping one exercise doesn't lose placeholder data
+    const exercises={};
+    for(const w of data){
+      const byName={};
+      for(const e of w.exercises){
+        if(!byName[e.exercise])byName[e.exercise]=[];
+        byName[e.exercise].push({weight:e.weight_lbs||e.band_color,weight_lbs:e.weight_lbs,
+          band_color:e.band_color,full_reps:e.full_reps,partial_reps:e.partial_reps,set_number:e.set_number});
+      }
+      for(const[n,s]of Object.entries(byName)){if(!exercises[n])exercises[n]={sets:s}}
+    }
+    lastWD={found:true,date:data[0].date,body_weight:data[0].body_weight,exercises};
+    const bw=document.getElementById('body-weight');
+    if(bw&&data[0].body_weight)bw.placeholder=data[0].body_weight+' lbs (last)';
+    renderExercises();
+  }).catch(()=>{lastWD=null;renderExercises()});
+}
+
+/* ─── Render exercise inputs ─── */
+function renderExercises(){
+  const exs=EXERCISES[currentType]||[];
+  const container=document.getElementById('exercise-list');
+  let banner='';
+  if(lastWD&&lastWD.date){
+    banner='<div style="background:rgba(74,158,109,.1);border:1px solid rgba(74,158,109,.3);border-radius:8px;padding:10px 14px;margin-bottom:14px;color:#4a9e6d;font-size:13px;font-family:-apple-system,sans-serif"><strong>Target to beat</strong> &mdash; Last '+currentType.replace(/_/g,' ')+': '+lastWD.date+'</div>';
+  }
+
+  container.innerHTML=banner+exs.map((ex,i)=>{
+    const ns=setCount(ex.sets);
+    if(!exSel[ex.name]){
+      let initBands=new Set();
+      let initWeight='';
+      if(ex.eq==='x3'){const ls=lastSet(ex.name,0);if(ls&&ls.band_color&&ls.band_color!=='n/a')ls.band_color.split('+').forEach(b=>initBands.add(b))}
+      else if(ex.eq==='pullup'){const ls=lastSet(ex.name,0);initWeight=(ls&&ls.weight)?ls.weight:'bodyweight'}
+      else{const ls=lastSet(ex.name,0);if(ls&&ls.band_color&&ls.band_color!=='none'&&ls.band_color!=='n/a'&&isNaN(ls.band_color))ls.band_color.split('+').forEach(b=>initBands.add(b))}
+      exSel[ex.name]={bands:initBands,weight:initWeight,sets:Array.from({length:ns},()=>({weight:'',full_reps:'',partial_reps:''}))};
+    }
+    const sel=exSel[ex.name];
+    while(sel.sets.length<ns)sel.sets.push({weight:'',full_reps:'',partial_reps:''});
+
+    let html='<div class="ex-row"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px">'+eqBadge(ex.eq)
+      +'<span class="ex-name" style="margin-bottom:0">'+ex.name+'</span>'
+      +'<span style="color:#C8922A;font-size:12px;font-family:-apple-system,sans-serif">'+ex.sets+'</span>'
+      +'<span style="font-size:11px;color:#b8b0a3;font-family:-apple-system,sans-serif">Rest: '+ex.rest+'</span></div>'
+      +'<div class="ex-muscles">'+ex.muscles+'</div>';
+
+    if(ns===1){
+      // Single set (X3 exercises): band selector + reps + partials inline
+      let resist='';
+      if(ex.eq==='x3'){
+        resist='<div><label>Bands</label><br><div class="band-selector">'
+          +BANDS.map(b=>'<div class="band-btn'+(sel.bands.has(b.id)?' selected':'')+'" data-band="'+b.id+'" title="'+b.label+' ('+b.range+')" onclick="toggleBand(\''+ex.name+'\',\''+b.id+'\',this,'+i+')"></div>').join('')
+          +'</div><div style="font-size:11px;color:#C8922A;margin-top:3px" id="bl-'+i+'">'+(sel.bands.size?[...sel.bands].map(b=>{const f=BANDS.find(x=>x.id===b);return f?f.label:b}).join(' + '):'Select')+'</div></div>';
+      } else if(ex.eq==='pullup'){
+        resist='<div><label>Type</label><br><select onchange="exSel[\''+ex.name+'\'].weight=this.value">'
+          +'<option value="bodyweight"'+(sel.weight==='bodyweight'?' selected':'')+'>Bodyweight</option>'
+          +'<option value="negative"'+(sel.weight==='negative'?' selected':'')+'>Negatives</option>'
+          +'<option value="assisted"'+(sel.weight==='assisted'?' selected':'')+'>Band Assisted</option></select></div>';
+      }
+      const ph0=lastSet(ex.name,0);
+      html+='<div class="ex-fields">'+resist
+        +'<div><label>Reps</label><br><input type="number" min="0" value="'+sel.sets[0].full_reps+'" oninput="exSel[\''+ex.name+'\'].sets[0].full_reps=this.value" placeholder="'+(ph0?ph0.full_reps:'0')+'"></div>'
+        +'<div><label>Partials</label><br><input type="number" min="0" value="'+sel.sets[0].partial_reps+'" oninput="exSel[\''+ex.name+'\'].sets[0].partial_reps=this.value" placeholder="'+(ph0?ph0.partial_reps:'0')+'"></div></div>';
+
+    } else if(ex.eq==='db'){
+      // Multi-set DB: optional band stacking + per-set weight/reps/partials grid
+      const hasBands=sel.bands&&sel.bands.size>0;
+      html+='<div style="margin-bottom:6px;font-family:-apple-system,sans-serif"><label style="cursor:pointer;color:#C8922A;font-size:13px" onclick="toggleBandPanel(\''+ex.name+'\','+i+')">+ Stack Bands '
+        +(hasBands?'<span style="font-size:12px;color:#b8b0a3">('+[...sel.bands].map(b=>{const f=BANDS.find(x=>x.id===b);return f?f.label:b}).join('+')+')</span>':'')+'</label>'
+        +'<div id="dbp-'+i+'" style="display:'+(hasBands?'block':'none')+';margin-top:4px"><div class="band-selector">'
+        +BANDS.map(b=>'<div class="band-btn'+(sel.bands.has(b.id)?' selected':'')+'" data-band="'+b.id+'" title="'+b.label+'" onclick="toggleBand(\''+ex.name+'\',\''+b.id+'\',this,'+i+')"></div>').join('')
+        +'</div><div style="font-size:11px;color:#C8922A;margin-top:3px" id="bl-'+i+'">'+(sel.bands.size?[...sel.bands].map(b=>{const f=BANDS.find(x=>x.id===b);return f?f.label:b}).join(' + '):'Select band')+'</div></div></div>';
+
+      html+='<div><div class="sets-header g4"><span></span><span>Weight</span><span>Reps</span><span>Partials</span></div>';
+      for(let si=0;si<ns;si++){
+        const s=sel.sets[si];const ph=lastSet(ex.name,si);
+        html+='<div class="set-row g4"><span class="set-label">Set '+(si+1)+'</span>'
+          +'<input type="number" min="0" step="5" value="'+s.weight+'" oninput="exSel[\''+ex.name+'\'].sets['+si+'].weight=this.value" placeholder="'+(ph?ph.weight:'lbs')+'">'
+          +'<input type="number" min="0" value="'+s.full_reps+'" oninput="exSel[\''+ex.name+'\'].sets['+si+'].full_reps=this.value" placeholder="'+(ph?ph.full_reps:'0')+'">'
+          +'<input type="number" min="0" value="'+s.partial_reps+'" oninput="exSel[\''+ex.name+'\'].sets['+si+'].partial_reps=this.value" placeholder="'+(ph?ph.partial_reps:'0')+'"></div>';
+      }
+      html+='</div>';
+
+    } else {
+      // Multi-set pullup: shared Type dropdown + reps/partials grid
+      html+='<div class="ex-fields" style="margin-bottom:6px"><div><label>Type</label><br><select onchange="exSel[\''+ex.name+'\'].weight=this.value">'
+        +'<option value="bodyweight"'+(sel.weight==='bodyweight'?' selected':'')+'>Bodyweight</option>'
+        +'<option value="negative"'+(sel.weight==='negative'?' selected':'')+'>Negatives</option>'
+        +'<option value="assisted"'+(sel.weight==='assisted'?' selected':'')+'>Band Assisted</option></select></div></div>';
+      html+='<div><div class="sets-header g3"><span></span><span>Reps</span><span>Partials</span></div>';
+      for(let si=0;si<ns;si++){
+        const s=sel.sets[si];const ph=lastSet(ex.name,si);
+        html+='<div class="set-row g3"><span class="set-label">Set '+(si+1)+'</span>'
+          +'<input type="number" min="0" value="'+s.full_reps+'" oninput="exSel[\''+ex.name+'\'].sets['+si+'].full_reps=this.value" placeholder="'+(ph?ph.full_reps:'0')+'">'
+          +'<input type="number" min="0" value="'+s.partial_reps+'" oninput="exSel[\''+ex.name+'\'].sets['+si+'].partial_reps=this.value" placeholder="'+(ph?ph.partial_reps:'0')+'"></div>';
+      }
+      html+='</div>';
+    }
+
+    html+='</div>';
+    return html;
+  }).join('');
+}
+
+function toggleBand(name,bid,el,idx){
+  const s=exSel[name];
+  if(s.bands.has(bid)){s.bands.delete(bid);el.classList.remove('selected')}
+  else{s.bands.add(bid);el.classList.add('selected')}
+  const lbl=document.getElementById('bl-'+idx);
+  if(lbl)lbl.textContent=s.bands.size?[...s.bands].map(b=>{const f=BANDS.find(x=>x.id===b);return f?f.label:b}).join(' + '):'Select';
+}
+function toggleBandPanel(name,idx){const p=document.getElementById('dbp-'+idx);if(p)p.style.display=p.style.display==='none'?'block':'none'}
+
+/* ─── Workout type toggle ─── */
+function buildTypeToggle(){
+  document.getElementById('type-toggle').innerHTML=
+    Object.entries(LABELS).map(([k,v])=>
+      '<button class="type-btn'+(k===currentType?' selected':'')+'" onclick="setType(\''+k+'\',this)">'+v.split('(')[0].trim()+'</button>'
+    ).join('');
+}
+
+function setType(type,btn){
+  currentType=type;exSel={};
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  // Load exercise defs for this day if not cached
+  if(!EXERCISES[type]){
+    fetch(BASE+'/api/routine/day/'+type+'/exercises').then(r=>r.json()).then(exs=>{
+      if(Array.isArray(exs)){
+        EXERCISES[type]=exs.map(e=>({name:e.exercise,muscles:e.muscles||'',eq:e.eq||'db',sets:e.sets||'',rest:e.rest||'90s'}));
+      }
+      loadLast(type);
+    }).catch(()=>loadLast(type));
+  } else {
+    loadLast(type);
+  }
+}
+
+function startWorkout(){
+  document.getElementById('routine-card').style.display='none';
+  document.getElementById('logger-card').style.display='block';
+  buildTypeToggle();
+  loadLast(currentType);
+}
+
+function cancelWorkout(){
+  if(!confirm('Cancel this workout?'))return;
+  clearDraft();exSel={};
+  document.getElementById('logger-card').style.display='none';
+  document.getElementById('routine-card').style.display='block';
+}
+
+/* ─── Save workout ─── */
+function saveWorkout(){
+  const exs=EXERCISES[currentType]||[];
+  const logs=[];
+  for(const ex of exs){
+    const sel=exSel[ex.name];if(!sel)continue;
+    const ns=setCount(ex.sets);
+    let bandColor='n/a',bandDoubled=0;
+    if(ex.eq==='x3'){
+      if(!sel.bands.size)continue;
+      bandColor=[...sel.bands].sort().join('+');bandDoubled=sel.bands.size>1?1:0;
+    } else if(ex.eq==='pullup'){
+      bandColor=sel.weight||'bodyweight';
+    } else {
+      if(sel.bands&&sel.bands.size>0){bandColor=[...sel.bands].sort().join('+');bandDoubled=sel.bands.size>1?1:0}
+      else bandColor='none';
+    }
+    for(let s=0;s<ns;s++){
+      const sd=sel.sets[s];if(!sd||!sd.full_reps)continue;
+      const wt=ex.eq==='db'?(parseFloat(sd.weight)||null):null;
+      logs.push({exercise:ex.name,band_color:String(bandColor),band_doubled:bandDoubled,
+        weight_lbs:wt,full_reps:parseInt(sd.full_reps)||0,partial_reps:parseInt(sd.partial_reps)||0,
+        set_number:s+1,set_duration_seconds:null});
+    }
+  }
+  if(!logs.length){showToast('Log at least one exercise with reps',true);return}
+  const payload={workout_type:currentType,exercises:logs,
+    body_weight:document.getElementById('body-weight').value?parseFloat(document.getElementById('body-weight').value):null,
+    fatigue_rating:document.getElementById('fatigue-rating').value?parseInt(document.getElementById('fatigue-rating').value):null,
+    notes:document.getElementById('workout-notes').value||null};
+  fetch(BASE + '/api/workouts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  .then(r=>r.json()).then(d=>{
+    if(d.error){showToast('Error: '+d.error,true);return}
+    showToast('Workout logged!');clearDraft();exSel={};
+    document.getElementById('logger-card').style.display='none';
+    document.getElementById('routine-card').style.display='block';
+    document.getElementById('body-weight').value='';
+    document.getElementById('fatigue-rating').value='';
+    document.getElementById('workout-notes').value='';
+    loadRoutine();
+  }).catch(e=>showToast('Save failed: '+e.message,true));
+}
+
+/* ─── History ─── */
+function loadHistory(){
+  fetch(BASE + '/api/workouts?limit=20').then(r=>r.json()).then(data=>{
+    const c=document.getElementById('history');
+    if(!data.length){c.innerHTML='<p class="empty">No workouts logged yet.</p>';return}
+    c.innerHTML=data.map(w=>{
+      const totalReps=w.exercises.reduce((s,e)=>s+(e.full_reps||0)+(e.partial_reps||0),0);
+      const label=LABELS[w.workout_type]||w.workout_type;
+      // Group by exercise name
+      const grouped=[];const seen={};
+      for(const e of w.exercises){
+        if(!seen[e.exercise]){seen[e.exercise]={exercise:e.exercise,band_color:e.band_color,weight_lbs:e.weight_lbs,sets:[]};grouped.push(seen[e.exercise])}
+        seen[e.exercise].sets.push({full_reps:e.full_reps,partial_reps:e.partial_reps||0,set_number:e.set_number||1,weight_lbs:e.weight_lbs,band_color:e.band_color});
+      }
+      return '<div class="hist-item" onclick="this.classList.toggle(\'expanded\')">'
+        +'<div class="hist-header"><div><span class="hist-type">'+label+'</span>'
+        +'<span style="color:#b8b0a3;font-size:13px;margin-left:8px;font-family:-apple-system,sans-serif">'+grouped.length+' exercises &middot; '+totalReps+' reps</span></div>'
+        +'<div style="display:flex;gap:8px;align-items:center"><span class="hist-date">'+w.date+'</span>'
+        +'<button class="btn-danger" onclick="event.stopPropagation();deleteWorkout('+w.id+')">Delete</button></div></div>'
+        +'<div class="hist-details"><table class="hist-table"><thead><tr><th>Exercise</th><th>Resistance</th><th>Sets</th></tr></thead><tbody>'
+        +grouped.map(g=>{
+          const res=resistLabel(g)||'-';
+          const setsStr=g.sets.length===1
+            ?g.sets[0].full_reps+' reps'+(g.sets[0].partial_reps?'+'+g.sets[0].partial_reps+'p':'')
+            :g.sets.map((s,si)=>{
+              const wt=s.weight_lbs?s.weight_lbs+'lb ':'';
+              return '<span style="color:#b8b0a3;font-size:11px">S'+(s.set_number||si+1)+':</span> '+wt+s.full_reps+(s.partial_reps?'+'+s.partial_reps+'p':'')}).join(' &nbsp; ');
+          return '<tr><td style="color:#F7F0E3;font-weight:500">'+g.exercise+'</td><td>'+res+'</td><td>'+setsStr+'</td></tr>';
+        }).join('')
+        +'</tbody></table>'
+        +(w.notes?'<p style="color:#b8b0a3;font-size:13px;margin-top:8px">Notes: '+w.notes+'</p>':'')
+        +'</div></div>';
+    }).join('');
+  });
+}
+
+function deleteWorkout(id){
+  if(!confirm('Delete this workout?'))return;
+  fetch(BASE + '/api/workouts/'+id,{method:'DELETE'}).then(r=>r.json()).then(()=>{
+    showToast('Deleted');loadRoutine();
+  });
+}
+
+/* ─── Progress ─── */
+function loadProgress(){
+  const ex=document.getElementById('progress-select').value;
+  const chart=document.getElementById('progress-chart');
+  const prs=document.getElementById('progress-prs');
+  if(!ex){chart.innerHTML='';prs.innerHTML='';return}
+  fetch(BASE + '/api/progress/'+encodeURIComponent(ex)).then(r=>r.json()).then(data=>{
+    if(!data.length){chart.innerHTML='<p class="empty">No data for this exercise yet.</p>';return}
+    const max=Math.max(...data.map(d=>d.full_reps),1);
+    chart.innerHTML='<div style="font-size:13px;color:#b8b0a3;margin-bottom:8px;font-family:-apple-system,sans-serif">Rep progression per session</div>'
+      +data.map(d=>{
+        const pct=Math.round((d.full_reps/max)*100);
+        const col=d.full_reps>=40?'#4a9e6d':d.full_reps>=20?'#2a6090':'#6b5b8a';
+        return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;font-family:-apple-system,sans-serif">'
+          +'<span style="min-width:70px;font-size:12px;color:#b8b0a3">'+d.date+'</span>'
+          +'<div class="progress-bar-wrap" style="flex:1"><div class="progress-bar-fill" style="width:'+pct+'%;background:'+col+'">'+d.full_reps+'</div></div>'
+          +'<span style="min-width:70px;font-size:11px;color:#b8b0a3">'+resistLabel(d)+'</span></div>';
+      }).join('');
+  });
+
+  // Show PRs for this exercise from the routine/today response (which includes pr_count).
+  // We query progress data again and derive PRs from the max reps per band.
+  fetch(BASE + '/api/progress/'+encodeURIComponent(ex)).then(r=>r.json()).then(data=>{
+    // Group by band_color, find max reps
+    const byBand={};
+    for(const d of data){
+      const bc=d.band_color||'none';
+      if(!byBand[bc]||d.full_reps>byBand[bc].full_reps) byBand[bc]=d;
+    }
+    const entries=Object.values(byBand).filter(d=>d.full_reps>0);
+    if(!entries.length){prs.innerHTML='';return}
+    prs.innerHTML='<div style="font-size:13px;color:#b8b0a3;margin-bottom:6px;font-family:-apple-system,sans-serif">Personal Records</div>'
+      +entries.map(p=>'<div style="display:flex;justify-content:space-between;padding:6px 12px;background:#162e33;border-radius:6px;margin-bottom:4px;font-family:-apple-system,sans-serif">'
+        +'<span><span class="pr-badge">PR</span> '+resistLabel(p)+'</span>'
+        +'<span style="color:#F7F0E3;font-weight:600">'+p.full_reps+' reps</span>'
+        +'<span style="font-size:12px;color:#b8b0a3">'+p.date+'</span></div>').join('');
+  });
+}
+
+/* ─── Blood Pressure ─── */
+function bpCat(s,d){
+  if(s<120&&d<80) return{l:'Normal',c:'#4a9e6d'};
+  if(s<130&&d<80) return{l:'Elevated',c:'#C8922A'};
+  if(s<140||d<90) return{l:'Stage 1',c:'#d4853a'};
+  return{l:'High',c:'#B0503E'};
+}
+function fmtBPDate(s){
+  try{const d=new Date(s.replace(' ','T'));return isNaN(d)?s:d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return s}
+}
+function loadBP(){
+  fetch(BASE + '/api/bp?limit=20').then(r=>r.json()).then(rows=>{
+    const c=document.getElementById('bp-list');
+    if(!rows||!rows.length){c.innerHTML='<p class="empty">No readings yet. Log your first one above.</p>';return}
+    c.innerHTML=rows.map(r=>{
+      const cat=bpCat(r.systolic,r.diastolic);
+      return '<div class="bp-row" style="border-left:3px solid '+cat.c+'">'
+        +'<div class="bp-val">'+r.systolic+'/'+r.diastolic+'</div>'
+        +'<div class="bp-cat" style="color:'+cat.c+'">'+cat.l+'</div>'
+        +(r.pulse?'<div class="bp-pulse">&#9829; '+r.pulse+'</div>':'<div class="bp-pulse"></div>')
+        +'<div class="bp-meta">'+fmtBPDate(r.measured_at)+(r.notes?' &middot; '+r.notes:'')+'</div>'
+        +'</div>';
+    }).join('');
+  });
+}
+function logBP(){
+  const s=parseInt(document.getElementById('bp-sys').value);
+  const d=parseInt(document.getElementById('bp-dia').value);
+  if(!s||!d){showToast('Enter systolic and diastolic',true);return}
+  const pulse=parseInt(document.getElementById('bp-pulse').value)||null;
+  const notes=document.getElementById('bp-notes').value||null;
+  fetch(BASE + '/api/bp',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({systolic:s,diastolic:d,pulse,notes})})
+  .then(r=>r.json()).then(data=>{
+    if(data.error){showToast(data.error,true);return}
+    showToast('BP logged: '+s+'/'+d);
+    document.getElementById('bp-sys').value='';document.getElementById('bp-dia').value='';
+    document.getElementById('bp-pulse').value='';document.getElementById('bp-notes').value='';
+    loadBP();
+  }).catch(e=>showToast('Failed: '+e.message,true));
+}
+/* ─── Draft autosave (survives accidental tab close) ─── */
+const DK='health_workout_draft_v1';
+function saveDraft(){
+  const lg=document.getElementById('logger-card');
+  if(!lg||lg.style.display==='none')return;
+  try{
+    const ser={};
+    for(const[n,s]of Object.entries(exSel)){
+      ser[n]={bands:s.bands instanceof Set?[...s.bands]:(Array.isArray(s.bands)?s.bands:[]),weight:s.weight,sets:s.sets};
+    }
+    localStorage.setItem(DK,JSON.stringify({type:currentType,sel:ser,
+      bw:document.getElementById('body-weight').value||'',
+      fat:document.getElementById('fatigue-rating').value||'',
+      notes:document.getElementById('workout-notes').value||'',
+      at:new Date().toISOString()}));
+    const ind=document.getElementById('draft-ind');
+    if(ind){const t=new Date();ind.textContent='Saved '+t.getHours()%12+':'+String(t.getMinutes()).padStart(2,'0')}
+  }catch(e){}
+}
+function clearDraft(){localStorage.removeItem(DK);const i=document.getElementById('draft-ind');if(i)i.textContent=''}
+function restoreDraft(){
+  try{
+    const raw=localStorage.getItem(DK);if(!raw)return;
+    const d=JSON.parse(raw);
+    const age=(Date.now()-new Date(d.at).getTime())/3600000;
+    if(age>24){clearDraft();return}
+    if(!confirm('Resume unsaved '+((LABELS[d.type]||d.type).split('(')[0].trim())+' workout?')){clearDraft();return}
+    currentType=d.type;exSel={};
+    for(const[n,s]of Object.entries(d.sel||{})){exSel[n]={bands:new Set(s.bands||[]),weight:s.weight,sets:s.sets}}
+    document.getElementById('routine-card').style.display='none';
+    document.getElementById('logger-card').style.display='block';
+    buildTypeToggle();loadLast(currentType);
+    document.getElementById('body-weight').value=d.bw||'';
+    document.getElementById('fatigue-rating').value=d.fat||'';
+    document.getElementById('workout-notes').value=d.notes||'';
+    showToast('Draft restored');
+  }catch(e){clearDraft()}
+}
+
+setInterval(saveDraft,3000);
+window.addEventListener('beforeunload',saveDraft);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft()});
+
+/* ─── Init ─── */
+document.addEventListener('DOMContentLoaded',()=>{
+  loadRoutine();
+  loadBP();
+  setTimeout(restoreDraft,400);
+});
+</script>
+</body>
+</html>
